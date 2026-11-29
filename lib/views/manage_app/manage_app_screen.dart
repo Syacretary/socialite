@@ -37,7 +37,7 @@ class ManageAppScreen extends StatelessWidget {
                 Expanded(
                   child: FeatherScrollWrapper(
                     child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
+                      physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 2, 16, 80),
                       child: Column(
                         mainAxisSize: MainAxisSize.min, // Hug content tightly

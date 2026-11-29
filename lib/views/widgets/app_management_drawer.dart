@@ -64,15 +64,12 @@ class _AppManagementDrawerState extends State<AppManagementDrawer> {
 
         final showTabs = app.hasFeatureBlocks;
 
-        return ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: 600,
-            maxHeight: screenHeight * 0.86,
-          ),
+        // Fixed-height drawer: tab content switch never causes height jump
+        return SizedBox(
+          height: screenHeight * 0.80,
           child: SafeArea(
             top: false,
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 // ── Grabber & Header
                 Container(
