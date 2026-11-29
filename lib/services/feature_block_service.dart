@@ -140,4 +140,16 @@ class FeatureBlockService {
       return null;
     }
   }
+
+  static Future<void> showAchievementNotification({
+    required String title,
+    required String body,
+  }) async {
+    try {
+      await _channel.invokeMethod('showAchievementNotification', {
+        'title': title,
+        'body': body,
+      });
+    } catch (_) {}
+  }
 }

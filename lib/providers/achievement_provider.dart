@@ -7,6 +7,7 @@ import 'settings_provider.dart';
 
 class AchievementProvider extends ChangeNotifier {
   final Set<String> _unlockedIds = {};
+  final Set<String> _notifiedIds = {};
   int? _allFeaturesLockedSinceMs;
   int _mindfulTriggerCount = 0;
   String _lastSocialOpenDate = '';
@@ -17,6 +18,32 @@ class AchievementProvider extends ChangeNotifier {
   List<AchievementItem> _items = const [];
 
   List<AchievementItem> get items => _items;
+
+  /// Sorts achievements:
+  /// 1. In-progress (> 0% and not unlocked) sorted by highest percentage first.
+  /// 2. Unlocked (100%) sorted alphabetically by title.
+  /// 3. Zero progress (0%) sorted alphabetically by title.
+  List<AchievementItem> sortedItems(String lang) {
+    final copy = List<AchievementItem>.from(_items);
+    copy.sort((a, b) {
+      int groupOf(AchievementItem item) {
+        if (!item.isUnlocked && item.ratio > 0.0) return 0; // Active progress
+        if (item.isUnlocked) return 1; // Completed
+        return 2; // Zero progress
+      }
+
+      final ga = groupOf(a);
+      final gb = groupOf(b);
+      if (ga != gb) return ga.compareTo(gb);
+
+      if (ga == 0) {
+        final cmp = b.ratio.compareTo(a.ratio);
+        if (cmp != 0) return cmp;
+      }
+      return a.title(lang).toLowerCase().compareTo(b.title(lang).toLowerCase());
+    });
+    return copy;
+  }
   int get unlockedCount => _items.where((e) => e.isUnlocked).length;
   int get totalCount => _items.length;
   double get overallProgress =>
@@ -38,6 +65,7 @@ class AchievementProvider extends ChangeNotifier {
     _todayDate = (stats['today'] as String?) ?? _todayStr();
 
     _evaluateAll(appsProvider, settingsProvider);
+    _notifyHeavyUnlocks(settingsProvider.languageCode);
     await _savePersistedState();
     notifyListeners();
   }
@@ -50,8 +78,22 @@ class AchievementProvider extends ChangeNotifier {
       _todayDate = _todayStr();
     }
     _evaluateAll(appsProvider, settingsProvider);
+    _notifyHeavyUnlocks(settingsProvider.languageCode);
     _savePersistedState();
     notifyListeners();
+  }
+
+  void _notifyHeavyUnlocks(String lang) {
+    for (final item in _items) {
+      if (item.isHeavy && item.isUnlocked && !_notifiedIds.contains(item.id)) {
+        _notifiedIds.add(item.id);
+        final prefix = lang == 'en' ? 'Achievement Unlocked: ' : 'Pencapaian Terbuka: ';
+        FeatureBlockService.showAchievementNotification(
+          title: '$prefix${item.title(lang)}',
+          body: item.description(lang),
+        );
+      }
+    }
   }
 
   String _todayStr() {
@@ -197,6 +239,7 @@ class AchievementProvider extends ChangeNotifier {
         unitSuffixId: 'app',
         unitSuffixEn: 'app',
         isUnlocked: firstBoundaryUnlocked,
+        isHeavy: false,
       ),
       AchievementItem(
         id: 'digital_minimalist',
@@ -211,6 +254,7 @@ class AchievementProvider extends ChangeNotifier {
         unitSuffixId: 'fitur',
         unitSuffixEn: 'rules',
         isUnlocked: minimalistUnlocked,
+        isHeavy: false,
       ),
       AchievementItem(
         id: 'impulse_breaker',
@@ -255,6 +299,7 @@ class AchievementProvider extends ChangeNotifier {
         unitSuffixId: 'izin',
         unitSuffixEn: 'perms',
         isUnlocked: guardianUnlocked,
+        isHeavy: false,
       ),
       AchievementItem(
         id: 'zen_master',
@@ -293,6 +338,10 @@ class AchievementProvider extends ChangeNotifier {
       _unlockedIds
         ..clear()
         ..addAll(list.map((e) => e.toString()));
+      final notified = (data['notifiedIds'] as List<dynamic>?) ?? [];
+      _notifiedIds
+        ..clear()
+        ..addAll(notified.map((e) => e.toString()));
       _allFeaturesLockedSinceMs = data['allFeaturesLockedSinceMs'] as int?;
     } catch (_) {}
   }
@@ -301,6 +350,7 @@ class AchievementProvider extends ChangeNotifier {
     try {
       final payload = jsonEncode({
         'unlockedIds': _unlockedIds.toList(),
+        'notifiedIds': _notifiedIds.toList(),
         'allFeaturesLockedSinceMs': _allFeaturesLockedSinceMs,
       });
       await FeatureBlockService.saveAchievementsState(payload);

@@ -13,6 +13,7 @@ class AchievementItem {
   final String unitSuffixId;
   final String unitSuffixEn;
   final bool isUnlocked;
+  final bool isHeavy;
 
   const AchievementItem({
     required this.id,
@@ -27,6 +28,7 @@ class AchievementItem {
     this.unitSuffixId = '',
     this.unitSuffixEn = '',
     required this.isUnlocked,
+    this.isHeavy = true,
   });
 
   double get ratio {

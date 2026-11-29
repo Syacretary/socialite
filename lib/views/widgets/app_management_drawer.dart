@@ -15,12 +15,17 @@ class AppManagementDrawer extends StatefulWidget {
 
   static Future<void> show(BuildContext context, String appId) {
     HapticFeedback.lightImpact();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       enableDrag: true,
-      backgroundColor: Colors.transparent,
+      useSafeArea: true,
+      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF),
       barrierColor: Colors.black.withValues(alpha: 0.6),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
       builder: (_) => AppManagementDrawer(appId: appId),
     );
   }
@@ -48,8 +53,8 @@ class _AppManagementDrawerState extends State<AppManagementDrawer> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
-    final surfaceColor = isDark ? const Color(0xFF0D0D0D) : const Color(0xFFFFFFFF);
-    final cardColor = isDark ? const Color(0xFF141414) : const Color(0xFFF3F4F6);
+    final surfaceColor = isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF);
+    final cardColor = isDark ? const Color(0xFF1A1A1A) : const Color(0xFFF3F4F6);
     final screenHeight = MediaQuery.of(context).size.height;
 
     return Consumer<AppManagementProvider>(
@@ -59,113 +64,95 @@ class _AppManagementDrawerState extends State<AppManagementDrawer> {
 
         final showTabs = app.hasFeatureBlocks;
 
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: Container(
-              height: screenHeight * 0.80,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: surfaceColor,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  children: [
-                    // ── Grabber
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onVerticalDragEnd: (d) {
-                        if ((d.primaryVelocity ?? 0) > 180) Navigator.of(context).pop();
-                      },
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.only(top: 10, bottom: 6),
-                            width: 36,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF333333) : const Color(0xFFD4D4D4),
-                              borderRadius: BorderRadius.circular(4),
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 600,
+            maxHeight: screenHeight * 0.86,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // ── Grabber & Header
+                Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 8),
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: primaryColor.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
+                  child: _buildAppHeader(context, app, isDark, primaryColor),
+                ),
+
+                // ── Tab Switcher (only if app has feature blocks)
+                if (showTabs) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: _buildTabSwitcher(isDark, primaryColor, surfaceColor, cardColor),
+                  ),
+                ],
+
+                // ── Content with bottom feather
+                Flexible(
+                  child: Stack(
+                    children: [
+                      SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 48),
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 220),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, anim) => FadeTransition(
+                            opacity: anim,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.03),
+                                end: Offset.zero,
+                              ).animate(anim),
+                              child: child,
                             ),
                           ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-                            child: _buildAppHeader(context, app, isDark, primaryColor),
-                          ),
-                        ],
+                          child: showTabs && _activeTab == 1
+                              ? KeyedSubtree(
+                                  key: const ValueKey('features'),
+                                  child: _buildFeaturesTab(context, app, provider, isDark, primaryColor, cardColor),
+                                )
+                              : KeyedSubtree(
+                                  key: const ValueKey('timelimit'),
+                                  child: _buildTimeLimitTab(context, app, provider, isDark, primaryColor, cardColor),
+                                ),
+                        ),
                       ),
-                    ),
 
-                    // ── Tab Switcher (only if app has feature blocks)
-                    if (showTabs) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: _buildTabSwitcher(isDark, primaryColor, surfaceColor, cardColor),
+                      // Bottom feather overlay
+                      Positioned(
+                        bottom: 0, left: 0, right: 0,
+                        height: 40,
+                        child: IgnorePointer(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [
+                                  surfaceColor,
+                                  surfaceColor.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ],
-
-                    // ── Content with bottom feather
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 2, 16, 48),
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              transitionBuilder: (child, anim) => FadeTransition(
-                                opacity: anim,
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.03),
-                                    end: Offset.zero,
-                                  ).animate(anim),
-                                  child: child,
-                                ),
-                              ),
-                              child: showTabs && _activeTab == 1
-                                  ? KeyedSubtree(
-                                      key: const ValueKey('features'),
-                                      child: _buildFeaturesTab(context, app, provider, isDark, primaryColor, cardColor),
-                                    )
-                                  : KeyedSubtree(
-                                      key: const ValueKey('timelimit'),
-                                      child: _buildTimeLimitTab(context, app, provider, isDark, primaryColor, cardColor),
-                                    ),
-                            ),
-                          ),
-
-                          // Bottom feather overlay
-                          Positioned(
-                            bottom: 0, left: 0, right: 0,
-                            height: 40,
-                            child: IgnorePointer(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.bottomCenter,
-                                    end: Alignment.topCenter,
-                                    colors: [
-                                      surfaceColor,
-                                      surfaceColor.withValues(alpha: 0.0),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         );

@@ -7,6 +7,7 @@ import '../../core/motion/staggered_entrance.dart';
 import '../../models/achievement_item.dart';
 import '../../providers/achievement_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../widgets/achievement_badge_painter.dart';
 import '../widgets/app_management_drawer.dart';
 import '../widgets/custom_app_bar.dart';
 
@@ -21,6 +22,7 @@ class AchievementsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primaryColor = isDark ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
+    final sorted = achievements.sortedItems(settings.languageCode);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -50,22 +52,22 @@ class AchievementsScreen extends StatelessWidget {
                               primaryColor,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 18),
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            itemCount: achievements.items.length,
+                            itemCount: sorted.length,
                             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: 0.78,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 22,
+                              childAspectRatio: 0.74,
                             ),
                             itemBuilder: (context, index) {
-                              final item = achievements.items[index];
+                              final item = sorted[index];
                               return StaggeredEntrance(
                                 index: index + 1,
-                                child: _buildBadgeCard(
+                                child: _buildFloatingBadgeItem(
                                   context,
                                   item,
                                   settings.languageCode,
@@ -110,18 +112,10 @@ class AchievementsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(isDark ? 0.12 : 0.08),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  Icons.workspace_premium_rounded,
-                  color: primaryColor,
-                  size: 22,
-                ),
+              Icon(
+                Icons.workspace_premium_rounded,
+                color: primaryColor,
+                size: 32,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -177,7 +171,7 @@ class AchievementsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBadgeCard(
+  Widget _buildFloatingBadgeItem(
     BuildContext context,
     AchievementItem item,
     String lang,
@@ -186,65 +180,29 @@ class AchievementsScreen extends StatelessWidget {
   ) {
     final theme = Theme.of(context);
     final unlocked = item.isUnlocked;
-    final cardBg = isDark ? const Color(0xFF0F0F0F) : const Color(0xFFF1F2F4);
-    final mutedColor = isDark ? const Color(0xFF555555) : const Color(0xFF9CA3AF);
-    final badgeTint = unlocked ? item.accentColor : mutedColor;
 
     return PressableScale(
       onTap: () {
         HapticFeedback.selectionClick();
         _showDetailSheet(context, item, lang, isDark, primaryColor);
       },
-      pressedScale: 0.96,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardBg,
-          borderRadius: BorderRadius.circular(22),
-          border: unlocked
-              ? Border.all(color: item.accentColor.withOpacity(0.35), width: 1.2)
-              : null,
-        ),
+      pressedScale: 0.95,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: badgeTint.withOpacity(unlocked ? 0.16 : 0.10),
-                    borderRadius: BorderRadius.circular(14),
-                    border: unlocked
-                        ? Border.all(color: item.accentColor.withOpacity(0.45), width: 1)
-                        : null,
-                  ),
-                  child: Icon(
-                    item.icon,
-                    color: unlocked ? item.accentColor : mutedColor,
-                    size: 22,
-                  ),
-                ),
-                if (unlocked)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: item.accentColor.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: 13,
-                      color: item.accentColor,
-                    ),
-                  ),
-              ],
+            // Enlarged, centered, unwrapped custom vector badge
+            AchievementBadgeVector(
+              id: item.id,
+              isUnlocked: unlocked,
+              primaryColor: primaryColor,
+              size: 84,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               item.title(lang),
+              textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium?.copyWith(
@@ -253,14 +211,15 @@ class AchievementsScreen extends StatelessWidget {
                 height: 1.2,
                 color: unlocked
                     ? primaryColor
-                    : primaryColor.withOpacity(isDark ? 0.78 : 0.72),
+                    : primaryColor.withOpacity(isDark ? 0.72 : 0.68),
               ),
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 4),
             Expanded(
               child: Text(
                 item.description(lang),
-                maxLines: 3,
+                textAlign: TextAlign.center,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontSize: 11,
@@ -269,20 +228,24 @@ class AchievementsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: Container(
-                height: 5,
-                width: double.infinity,
-                color: primaryColor.withOpacity(isDark ? 0.10 : 0.08),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                    widthFactor: item.ratio,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: unlocked ? item.accentColor : primaryColor.withOpacity(0.65),
-                        borderRadius: BorderRadius.circular(99),
+            SizedBox(
+              width: 110,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: Container(
+                  height: 5,
+                  color: primaryColor.withOpacity(isDark ? 0.12 : 0.10),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: item.ratio,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: unlocked
+                              ? primaryColor
+                              : primaryColor.withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
                       ),
                     ),
                   ),
@@ -292,12 +255,15 @@ class AchievementsScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               item.progressText(lang),
+              textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: unlocked ? item.accentColor : theme.textTheme.bodyMedium?.color,
+                color: unlocked
+                    ? primaryColor
+                    : theme.textTheme.bodyMedium?.color,
               ),
             ),
           ],
@@ -337,24 +303,14 @@ class AchievementsScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
-              const SizedBox(height: 20),
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: (unlocked ? item.accentColor : primaryColor).withOpacity(0.14),
-                  borderRadius: BorderRadius.circular(20),
-                  border: unlocked
-                      ? Border.all(color: item.accentColor.withOpacity(0.5), width: 1.5)
-                      : null,
-                ),
-                child: Icon(
-                  item.icon,
-                  size: 32,
-                  color: unlocked ? item.accentColor : primaryColor.withOpacity(0.6),
-                ),
+              const SizedBox(height: 22),
+              AchievementBadgeVector(
+                id: item.id,
+                isUnlocked: unlocked,
+                primaryColor: primaryColor,
+                size: 108,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
                 item.title(lang),
                 textAlign: TextAlign.center,
@@ -379,7 +335,7 @@ class AchievementsScreen extends StatelessWidget {
                       widthFactor: item.ratio,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: unlocked ? item.accentColor : primaryColor,
+                          color: primaryColor,
                           borderRadius: BorderRadius.circular(99),
                         ),
                       ),
@@ -392,10 +348,11 @@ class AchievementsScreen extends StatelessWidget {
                 unlocked
                     ? '${loc.get('achievementUnlocked')} · ${item.progressText(lang)}'
                     : item.progressText(lang),
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: unlocked ? item.accentColor : theme.textTheme.bodyMedium?.color,
+                  color: unlocked ? primaryColor : theme.textTheme.bodyMedium?.color,
                 ),
               ),
             ],
