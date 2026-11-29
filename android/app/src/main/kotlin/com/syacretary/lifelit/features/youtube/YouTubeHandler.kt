@@ -15,6 +15,7 @@ class YouTubeHandler : AppFeatureHandler {
     override val supportedPackages: Set<String> = setOf("com.google.android.youtube")
 
     private var lastNavTimestamp = 0L
+    private var lastSearchSeenAt = 0L
     private val NAV_COOLDOWN_MS = 1400L
 
     override fun onFastRedirect(
@@ -24,20 +25,24 @@ class YouTubeHandler : AppFeatureHandler {
         rules: Set<String>,
         overlayManager: LifelitOverlayManager?
     ): Boolean {
-        if (!rules.contains("disable_shorts")) return false
-
         val now = System.currentTimeMillis()
+        if (isInSearchMode(root)) {
+            lastSearchSeenAt = now
+        }
+
+        if (!rules.contains("disable_shorts")) return false
         if (now - lastNavTimestamp < NAV_COOLDOWN_MS) return false
 
-        if (isShortsActive(root, event)) {
+        // Wait until the Shorts player is actually on screen before backing out,
+        // so tapping a Shorts item inside Search Results doesn't press Back on Search itself.
+        if (isShortsPlayerOnScreen(root, event)) {
             lastNavTimestamp = now
             overlayManager?.showMindfulShakeAlert(
-                emoji = "⏱️",
-                title = "Shorts — Dirancang Tanpa Jeda",
-                message = "Video 60 detik memicu dopamin kecil berulang. Kamu bisa lebih dari ini.",
-                accentHex = "#7B2D8B"
+                title = "Kamu membuka YouTube Shorts",
+                message = "Video singkat ini dijeda dulu agar fokusmu tetap terjaga.",
+                accentHex = "#E53935"
             )
-            redirectToHome(service, root)
+            exitShortsPreservingContext(service, root, now)
             return true
         }
         return false
@@ -51,14 +56,21 @@ class YouTubeHandler : AppFeatureHandler {
         scheduleHide: (delayMs: Long) -> Unit,
         hideImmediate: () -> Unit
     ) {
+        val now = System.currentTimeMillis()
+        if (isInSearchMode(root)) {
+            lastSearchSeenAt = now
+        }
+
         if (rules.contains("disable_shorts") && isShortsActive(root, null)) {
-            overlayManager.showMindfulShakeAlert(
-                emoji = "⏱️",
-                title = "Shorts — Dirancang Tanpa Jeda",
-                message = "Video 60 detik memicu dopamin kecil berulang. Kamu bisa lebih dari ini.",
-                accentHex = "#7B2D8B"
-            )
-            redirectToHome(service, root)
+            if (now - lastNavTimestamp >= NAV_COOLDOWN_MS) {
+                lastNavTimestamp = now
+                overlayManager.showMindfulShakeAlert(
+                    title = "Kamu membuka YouTube Shorts",
+                    message = "Video singkat ini dijeda dulu agar fokusmu tetap terjaga.",
+                    accentHex = "#E53935"
+                )
+                exitShortsPreservingContext(service, root, now)
+            }
             return
         }
 
@@ -72,12 +84,13 @@ class YouTubeHandler : AppFeatureHandler {
             // Overlay is closed/shown when on Beranda/Home from ANY previous page
             if (isHomeTab(root)) {
                 val bounds = calculateFeedBounds(service, root)
-                overlayManager.showMindfulShakeAlert(
-                    emoji = "🎯",
-                    title = "Punya tujuan menonton?",
-                    message = "Rekomendasi dirancang untuk menghisap perhatianmu. Kamu yang pegang remote.",
-                    accentHex = "#C0392B"
-                )
+                if (!overlayManager.isShowing) {
+                    overlayManager.showMindfulShakeAlert(
+                        title = "Kamu membuka Beranda YouTube",
+                        message = "Gunakan kolom pencarian untuk langsung menuju video tujuanmu.",
+                        accentHex = "#C0392B"
+                    )
+                }
                 overlayManager.showFeedBlockOverlay(
                     appName = "YouTube",
                     title = "Beranda YouTube Dibatasi",
@@ -93,6 +106,54 @@ class YouTubeHandler : AppFeatureHandler {
         }
 
         hideImmediate()
+    }
+
+    private fun isShortsPlayerOnScreen(root: AccessibilityNodeInfo, event: AccessibilityEvent?): Boolean {
+        val shortsViewIds = listOf(
+            "com.google.android.youtube:id/reel_watch_fragment_root",
+            "com.google.android.youtube:id/reel_recycler",
+            "com.google.android.youtube:id/shorts_player_view",
+            "com.google.android.youtube:id/reel_player_page_item"
+        )
+        for (id in shortsViewIds) {
+            if (!root.findAccessibilityNodeInfosByViewId(id).isNullOrEmpty()) return true
+        }
+        val cls = event?.className?.toString() ?: ""
+        return cls.contains("ReelWatchFragment", ignoreCase = true) || cls.contains("ShortsPlayer", ignoreCase = true)
+    }
+
+    private fun isShortsTabSelected(root: AccessibilityNodeInfo): Boolean {
+        val pivotNodes = root.findAccessibilityNodeInfosByViewId("com.google.android.youtube:id/pivot_bar")
+        if (!pivotNodes.isNullOrEmpty()) {
+            val pivot = pivotNodes[0]
+            for (i in 0 until pivot.childCount) {
+                val child = pivot.getChild(i) ?: continue
+                val desc = child.contentDescription?.toString() ?: ""
+                val text = child.text?.toString() ?: ""
+                if (desc.contains("Shorts", ignoreCase = true) || text.contains("Shorts", ignoreCase = true)) {
+                    if (child.isSelected) return true
+                }
+            }
+        }
+        return false
+    }
+
+    /**
+     * Returns the user to the previous page (e.g. Search Results, Channel, Subscriptions)
+     * via Back when Shorts was opened from another screen, instead of wiping their context
+     * by forcing them back to Home.
+     */
+    private fun exitShortsPreservingContext(
+        service: AccessibilityService,
+        root: AccessibilityNodeInfo,
+        now: Long
+    ) {
+        val cameFromSearchOrSubpage = (now - lastSearchSeenAt < 12_000L) || !isShortsTabSelected(root)
+        if (cameFromSearchOrSubpage) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        } else {
+            redirectToHome(service, root)
+        }
     }
 
     private fun isShortsActive(root: AccessibilityNodeInfo, event: AccessibilityEvent?): Boolean {

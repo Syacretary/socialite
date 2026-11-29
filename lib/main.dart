@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
+import 'providers/achievement_provider.dart';
 import 'providers/app_management_provider.dart';
 import 'providers/screentime_provider.dart';
 import 'providers/settings_provider.dart';
@@ -20,6 +21,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => AppManagementProvider()),
         ChangeNotifierProvider(create: (_) => ScreentimeProvider()),
+        ChangeNotifierProvider(create: (_) => AchievementProvider()),
       ],
       child: const LifelitApp(),
     ),

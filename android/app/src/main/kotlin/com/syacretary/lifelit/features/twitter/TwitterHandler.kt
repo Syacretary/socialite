@@ -30,6 +30,13 @@ class TwitterHandler : AppFeatureHandler {
         hideImmediate: () -> Unit
     ) {
         if (rules.contains("disable_for_you_feed") && isForYouTab(root)) {
+            if (!overlayManager.isShowing) {
+                overlayManager.showMindfulShakeAlert(
+                    title = "Kamu membuka Tab 'Untuk Anda'",
+                    message = "Feed algoritma dibatasi. Coba cek tab 'Mengikuti' saja.",
+                    accentHex = "#1D9BF0"
+                )
+            }
             overlayManager.showFeedBlockOverlay(
                 appName = "X (Twitter)",
                 title = "Tab 'Untuk Anda' Dibatasi",
@@ -40,6 +47,13 @@ class TwitterHandler : AppFeatureHandler {
         }
 
         if (rules.contains("hide_trending") && isTrending(root)) {
+            if (!overlayManager.isShowing) {
+                overlayManager.showMindfulShakeAlert(
+                    title = "Kamu membuka Trending X",
+                    message = "Topik trending disembunyikan agar fokusmu tidak terpecah.",
+                    accentHex = "#D97706"
+                )
+            }
             overlayManager.showFeedBlockOverlay(
                 appName = "X (Twitter)",
                 title = "Trending Topics Disembunyikan",

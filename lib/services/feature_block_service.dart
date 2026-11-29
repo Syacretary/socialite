@@ -116,4 +116,28 @@ class FeatureBlockService {
     } catch (_) {}
     return candidatePackages;
   }
+
+  static Future<Map<String, dynamic>> getAchievementStats() async {
+    try {
+      final result = await _channel.invokeMethod<Map<dynamic, dynamic>>('getAchievementStats');
+      if (result != null) {
+        return result.map((key, value) => MapEntry(key.toString(), value));
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  static Future<void> saveAchievementsState(String jsonState) async {
+    try {
+      await _channel.invokeMethod('saveAchievementsState', {'state': jsonState});
+    } catch (_) {}
+  }
+
+  static Future<String?> loadAchievementsState() async {
+    try {
+      return await _channel.invokeMethod<String>('loadAchievementsState');
+    } catch (_) {
+      return null;
+    }
+  }
 }

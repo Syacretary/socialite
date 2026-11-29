@@ -625,12 +625,29 @@ class LifelitAccessibilityService : AccessibilityService() {
         if (pkg != null) {
             foregroundSince = now
             foregroundBaselineMs = maxOf(trackedUsageMs[pkg] ?: 0L, systemUsageFor(pkg))
+            overlayManager?.onAppSessionStarted(pkg)
+            recordSocialMediaOpenedToday()
             startLimitCheckLoop()
         } else {
             foregroundSince = 0L
             foregroundBaselineMs = 0L
+            overlayManager?.onAppSessionEnded()
             stopLimitCheckLoop()
         }
+    }
+
+    private fun recordSocialMediaOpenedToday() {
+        try {
+            val prefs = getSharedPreferences("lifelit_achievements", Context.MODE_PRIVATE)
+            val today = todayKey()
+            val firstDate = prefs.getString("first_tracked_date", null)
+            val editor = prefs.edit()
+            if (firstDate.isNullOrEmpty()) {
+                editor.putString("first_tracked_date", today)
+            }
+            editor.putString("last_social_open_date", today)
+            editor.apply()
+        } catch (_: Exception) {}
     }
 
     private fun finalizeForegroundSession() {

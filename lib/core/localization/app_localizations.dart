@@ -18,7 +18,14 @@ class AppLocalizations {
       // Navigation
       'navManage': 'Atur App',
       'navScreentime': 'Screentime',
+      'navAchievements': 'Lencana',
       'navSettings': 'Setelan',
+
+      // Achievements Screen
+      'achievementsTitle': 'Pencapaian',
+      'achievementsSubtitle': 'Jejak kendali fokusmu',
+      'badgesUnlocked': 'Lencana Terbuka',
+      'achievementUnlocked': 'Tercapai',
 
       // Manage App Screen
       'manageTitle': 'Zona Batas',
@@ -90,7 +97,14 @@ class AppLocalizations {
       // Navigation
       'navManage': 'Manage',
       'navScreentime': 'Screentime',
+      'navAchievements': 'Badges',
       'navSettings': 'Settings',
+
+      // Achievements Screen
+      'achievementsTitle': 'Achievements',
+      'achievementsSubtitle': 'Your digital focus milestones',
+      'badgesUnlocked': 'Badges Unlocked',
+      'achievementUnlocked': 'Unlocked',
 
       // Manage App Screen
       'manageTitle': 'Boundary Zone',

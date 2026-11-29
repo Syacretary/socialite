@@ -3,8 +3,11 @@ package com.syacretary.lifelit
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -15,6 +18,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.WindowManager
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -344,45 +348,110 @@ class LifelitOverlayManager(private val context: Context) {
         interventionShowing = false
     }
 
-    // ── Mindful Trigger Alert (Exaggeration Shake + Auto-dismiss) ────────────
+    // ── Mindful Trigger Alert (Exaggeration Shake + Anti-Spam + Graceful Exit) ──
     private var shakeAlertView: View? = null
     private var shakeAlertParams: WindowManager.LayoutParams? = null
     private var isShakeAlertShowing = false
+    private var isShakeAlertDismissing = false
     private var shakeAlertDismissRunnable: Runnable? = null
-    private var lastShakeAlertTime = 0L
+    private var currentShakeAnimator: AnimatorSet? = null
+    private var lastShakeAlertShownAt = 0L
+    private var lastShakeAlertDismissedAt = 0L
+    private var lastShakeBurstAt = 0L
+    private var spamBurstCount = 0
+
+    // 5-second warmup cooldown after opening a social media app so default
+    // launch redirects (e.g. Home -> DM) do not immediately pop an alert.
+    private var appSessionStartedAt = 0L
+    private var appSessionPackage: String? = null
+
+    private val APP_OPEN_WARMUP_MS = 5000L
+    private val SHAKE_DISPLAY_DURATION_MS = 2300L
+    private val SHAKE_REBURST_THROTTLE_MS = 850L
+    private val POST_DISMISS_COOLDOWN_MS = 2600L
+    private val SPAM_ESCALATION_COOLDOWN_MS = 4500L
+    private val MAX_BURSTS_PER_ALERT = 2
+
+    fun onAppSessionStarted(pkg: String) {
+        if (pkg != appSessionPackage) {
+            appSessionPackage = pkg
+            appSessionStartedAt = System.currentTimeMillis()
+        }
+    }
+
+    fun onAppSessionEnded() {
+        appSessionPackage = null
+        appSessionStartedAt = 0L
+    }
+
+    private fun incrementMindfulTriggerCount() {
+        try {
+            val prefs = context.getSharedPreferences("lifelit_achievements", Context.MODE_PRIVATE)
+            val current = prefs.getInt("mindful_trigger_count", 0)
+            prefs.edit().putInt("mindful_trigger_count", current + 1).apply()
+        } catch (_: Exception) {}
+    }
 
     /**
      * Shows a mindful pattern-interrupt overlay when the user triggers a blocked feature.
      *
      * Design principles applied:
+     * - App-Open Warmup: 5s cooldown after opening an app before alerts can trigger
+     * - Anti-Spam: throttles re-shakes while visible, caps bursts, and enforces post-dismiss cooldowns
      * - Exaggeration: dramatic shake-punch on entry snaps attention back
-     * - Squash & Stretch: scale 0.82→1.06→1.0 reinforces physical impact
-     * - Timing: total animation ≤ 300ms so it feels snappy, not slow
-     * - Peak-End: warm fade-up exit creates a positive memory of the moment
-     * - Touchable: user can tap to dismiss early (respects agency)
-     *
-     * @param emoji   Lead character — sets the emotional register at a glance
-     * @param title   Bold single-line headline; short, specific to the blocked action
-     * @param message 1–2 line body; non-judgmental, curiosity-triggering, empowering
-     * @param accentHex Bottom accent bar colour, defaults to soft teal
+     * - Squash & Stretch: scale 0.86→1.05→1.0 reinforces physical impact
+     * - Timing: snappy entry (180ms) and graceful GPU-layered exit (240ms)
+     * - Touchable: user can tap the card to dismiss early (no visible close button)
      */
     fun showMindfulShakeAlert(
-        emoji: String = "🌿",
-        title: String = "Hei, Autopilot!",
-        message: String = "Napas dalam... Ini pilihan sadarmu atau kebiasaan lama?",
-        accentHex: String = "#2D6A4F"
+        @Suppress("UNUSED_PARAMETER") emoji: String = "",
+        title: String = "Kamu membuka konten dibatasi",
+        message: String = "Tarik napas sejenak. Kamu yang pegang kendali, bukan algoritma.",
+        accentHex: String = "#E53935"
     ) {
-        val now = System.currentTimeMillis()
-        if (now - lastShakeAlertTime < 1600L && isShakeAlertShowing) {
-            // Already visible — re-shake to reinforce awareness without rebuilding
-            shakeAlertView?.let { performExaggeratedShake(it) }
+        if (interventionShowing && interventionMode != LimitInterventionMode.NOTIFY) {
             return
         }
-        lastShakeAlertTime = now
 
-        hideMindfulShakeAlert()
+        val now = System.currentTimeMillis()
 
-        val alertCard = buildShakeAlertCard(emoji, title, message, accentHex)
+        // Wait 5 seconds after the user opens the social media app
+        if (appSessionStartedAt > 0L && now - appSessionStartedAt < APP_OPEN_WARMUP_MS) {
+            return
+        }
+
+        // Ignore triggers while the graceful exit animation is in progress
+        if (isShakeAlertDismissing) {
+            return
+        }
+
+        // If already visible, throttle re-shake bursts so rapid events never spam or stack
+        if (isShakeAlertShowing && shakeAlertView != null) {
+            if (now - lastShakeBurstAt >= SHAKE_REBURST_THROTTLE_MS && spamBurstCount < MAX_BURSTS_PER_ALERT) {
+                lastShakeBurstAt = now
+                spamBurstCount++
+                shakeAlertView?.let { performExaggeratedShake(it, withHaptic = true) }
+            }
+            return
+        }
+
+        // Enforce post-dismiss cooldown (longer if user spammed or tapped to dismiss)
+        val requiredCooldown = if (spamBurstCount >= MAX_BURSTS_PER_ALERT) {
+            SPAM_ESCALATION_COOLDOWN_MS
+        } else {
+            POST_DISMISS_COOLDOWN_MS
+        }
+        if (now - lastShakeAlertDismissedAt < requiredCooldown) {
+            return
+        }
+
+        spamBurstCount = 0
+        lastShakeAlertShownAt = now
+        lastShakeBurstAt = now
+
+        hideMindfulShakeAlert(recordDismissTime = false)
+
+        val alertCard = buildShakeAlertCard(title, message, accentHex)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -403,92 +472,203 @@ class LifelitOverlayManager(private val context: Context) {
         try {
             windowManager.addView(alertCard, params)
             isShakeAlertShowing = true
+            isShakeAlertDismissing = false
+            incrementMindfulTriggerCount()
 
-            // Entry: fade + slight drop-in then exaggerated shake
+            // Entry: GPU-layered fade + drop-in then exaggerated shake
             alertCard.alpha = 0f
-            alertCard.translationY = -dp(12).toFloat()
+            alertCard.translationY = -dp(16).toFloat()
+            alertCard.scaleX = 0.94f
+            alertCard.scaleY = 0.94f
             alertCard.animate()
                 .alpha(1f)
                 .translationY(0f)
+                .scaleX(1f)
+                .scaleY(1f)
                 .setDuration(180L)
-                .withEndAction { performExaggeratedShake(alertCard) }
+                .setInterpolator(DecelerateInterpolator(1.6f))
+                .withLayer()
+                .withEndAction {
+                    if (isShakeAlertShowing && !isShakeAlertDismissing) {
+                        performExaggeratedShake(alertCard, withHaptic = true)
+                    }
+                }
                 .start()
 
-            // Tap-to-dismiss
-            alertCard.setOnClickListener { hideMindfulShakeAlertWithAnimation() }
+            // Tap anywhere on card to dismiss early (triggers calm cooldown)
+            alertCard.setOnClickListener {
+                spamBurstCount = MAX_BURSTS_PER_ALERT
+                hideMindfulShakeAlertWithAnimation()
+            }
 
-            // Auto-dismiss after 2.2s — slightly longer than 1.5s original to let content sink in
+            // Auto-dismiss after SHAKE_DISPLAY_DURATION_MS
             val r = Runnable { hideMindfulShakeAlertWithAnimation() }
             shakeAlertDismissRunnable = r
-            handler.postDelayed(r, 2200L)
+            handler.postDelayed(r, SHAKE_DISPLAY_DURATION_MS)
         } catch (e: Exception) {
             e.printStackTrace()
             shakeAlertView = null
             shakeAlertParams = null
             isShakeAlertShowing = false
+            isShakeAlertDismissing = false
         }
     }
 
-    private fun performExaggeratedShake(view: View) {
-        // Squash & stretch scale punch: 0.82 → 1.06 → 1.0
-        val sx = ObjectAnimator.ofFloat(view, "scaleX", 0.82f, 1.06f, 0.99f, 1.0f).apply {
+    private fun performExaggeratedShake(view: View, withHaptic: Boolean) {
+        currentShakeAnimator?.cancel()
+        view.translationX = 0f
+        view.scaleX = 1f
+        view.scaleY = 1f
+
+        // Squash & stretch scale punch: 0.86 → 1.05 → 0.99 → 1.0
+        val sx = ObjectAnimator.ofFloat(view, "scaleX", 0.86f, 1.05f, 0.99f, 1.0f).apply {
             duration = 280L
             interpolator = DecelerateInterpolator(1.4f)
         }
-        val sy = ObjectAnimator.ofFloat(view, "scaleY", 0.82f, 1.06f, 0.99f, 1.0f).apply {
+        val sy = ObjectAnimator.ofFloat(view, "scaleY", 0.86f, 1.05f, 0.99f, 1.0f).apply {
             duration = 280L
             interpolator = DecelerateInterpolator(1.4f)
         }
         // Horizontal shake burst (Exaggeration principle)
         val shake = ObjectAnimator.ofFloat(
             view, "translationX",
-            0f, -26f, 26f, -20f, 20f, -12f, 12f, -5f, 5f, 0f
+            0f, -24f, 24f, -18f, 18f, -10f, 10f, -4f, 4f, 0f
         ).apply {
-            duration = 420L
+            duration = 400L
             interpolator = DecelerateInterpolator()
         }
 
-        AnimatorSet().apply {
+        currentShakeAnimator = AnimatorSet().apply {
             playTogether(sx, sy, shake)
             start()
         }
 
-        try { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) } catch (_: Exception) {}
+        if (withHaptic) {
+            try { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) } catch (_: Exception) {}
+        }
     }
 
     private fun hideMindfulShakeAlertWithAnimation() {
+        if (isShakeAlertDismissing) return
         val view = shakeAlertView ?: return
-        view.animate()
-            .alpha(0f)
-            .translationY(-dp(16).toFloat())
-            .scaleX(0.92f)
-            .scaleY(0.92f)
-            .setDuration(200L)
-            .withEndAction { hideMindfulShakeAlert() }
-            .start()
-    }
+        isShakeAlertDismissing = true
+        view.isClickable = false
 
-    fun hideMindfulShakeAlert() {
         shakeAlertDismissRunnable?.let {
             handler.removeCallbacks(it)
             shakeAlertDismissRunnable = null
         }
+        currentShakeAnimator?.cancel()
+        currentShakeAnimator = null
+        view.animate().cancel()
+
+        view.animate()
+            .alpha(0f)
+            .translationY(-dp(22).toFloat())
+            .translationX(0f)
+            .scaleX(0.92f)
+            .scaleY(0.92f)
+            .setDuration(240L)
+            .setInterpolator(AccelerateInterpolator(1.25f))
+            .withLayer()
+            .withEndAction { hideMindfulShakeAlert(recordDismissTime = true) }
+            .start()
+    }
+
+    fun hideMindfulShakeAlert(recordDismissTime: Boolean = true) {
+        shakeAlertDismissRunnable?.let {
+            handler.removeCallbacks(it)
+            shakeAlertDismissRunnable = null
+        }
+        currentShakeAnimator?.cancel()
+        currentShakeAnimator = null
+
         val view = shakeAlertView
         if (view != null) {
+            view.animate().cancel()
             try { windowManager.removeView(view) } catch (e: Exception) { e.printStackTrace() }
         }
         shakeAlertView = null
         shakeAlertParams = null
         isShakeAlertShowing = false
+        isShakeAlertDismissing = false
+        if (recordDismissTime) {
+            lastShakeAlertDismissedAt = System.currentTimeMillis()
+        }
+    }
+
+    /**
+     * Simple, clean minimalist vector art angry face drawn natively on Canvas
+     * without any surrounding box or rounded-rectangle wrapper.
+     */
+    private inner class AngryFaceBadgeView(
+        context: Context,
+        private val accentColor: Int
+    ) : View(context) {
+        private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = dp(2).toFloat() * 1.15f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            color = Color.WHITE
+        }
+        private val accentTintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.argb(38, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        }
+        private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.WHITE
+        }
+        private val mouthRect = RectF()
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val cx = w / 2f
+            val cy = h / 2f
+            val faceR = minOf(w, h) * 0.42f
+
+            // Soft subtle inner tint + crisp vector circle face (no outer box)
+            canvas.drawCircle(cx, cy, faceR, accentTintPaint)
+            canvas.drawCircle(cx, cy, faceR, strokePaint)
+
+            // Angry slanted eyebrows
+            val browYTop = cy - faceR * 0.34f
+            val browYInner = cy - faceR * 0.13f
+            canvas.drawLine(cx - faceR * 0.50f, browYTop, cx - faceR * 0.16f, browYInner, strokePaint)
+            canvas.drawLine(cx + faceR * 0.50f, browYTop, cx + faceR * 0.16f, browYInner, strokePaint)
+
+            // Minimalist dot eyes
+            val eyeY = cy + faceR * 0.05f
+            val eyeOffsetX = faceR * 0.33f
+            val eyeR = dp(1).toFloat() * 1.6f
+            canvas.drawCircle(cx - eyeOffsetX, eyeY, eyeR, eyePaint)
+            canvas.drawCircle(cx + eyeOffsetX, eyeY, eyeR, eyePaint)
+
+            // Frown arc
+            mouthRect.set(
+                cx - faceR * 0.36f,
+                cy + faceR * 0.28f,
+                cx + faceR * 0.36f,
+                cy + faceR * 0.76f
+            )
+            canvas.drawArc(mouthRect, 200f, 140f, false, strokePaint)
+        }
     }
 
     private fun buildShakeAlertCard(
-        emoji: String,
         title: String,
         message: String,
         accentHex: String
     ): View {
         val density = context.resources.displayMetrics.density
+        val parsedAccent = try {
+            Color.parseColor(accentHex)
+        } catch (_: Exception) {
+            Color.parseColor("#E53935")
+        }
 
         // ── Outer wrapper (horizontal padding only) ────────────────────
         val root = FrameLayout(context).apply {
@@ -496,31 +676,24 @@ class LifelitOverlayManager(private val context: Context) {
             isClickable = true
         }
 
-        // ── Card shell ─────────────────────────────────────────────────
+        // ── Card shell (no close button, no countdown bar) ─────────────
         val card = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(13), dp(16), dp(13))
             background = GradientDrawable().apply {
-                cornerRadius = dp(22).toFloat()
-                setColor(Color.parseColor("#F21A1A1A"))      // dark glass
-                setStroke(dp(1), Color.parseColor("#33FFFFFF")) // hairline border
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#F515171C"))       // deep dark glass
+                setStroke(dp(1), Color.parseColor("#26FFFFFF")) // subtle hairline border
             }
+            clipToOutline = true
             elevation = dp(16).toFloat()
             isClickable = true
         }
 
-        // ── Top content row (emoji + text) ─────────────────────────────
-        val contentRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(14), dp(12))
-        }
-
-        // Emoji badge (rounded square)
-        contentRow.addView(TextView(context).apply {
-            text = emoji
-            textSize = 26f
-            gravity = Gravity.CENTER
-            setPadding(dp(4), dp(2), dp(14), dp(2))
+        // Enlarged unwrapped vector art angry face
+        card.addView(AngryFaceBadgeView(context, parsedAccent), LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+            rightMargin = dp(12)
         })
 
         // Text column
@@ -532,43 +705,21 @@ class LifelitOverlayManager(private val context: Context) {
             setTextColor(Color.WHITE)
             textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = -0.02f
+            letterSpacing = -0.01f
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         })
         textCol.addView(TextView(context).apply {
             text = message
-            setTextColor(Color.parseColor("#CCCCCC"))
-            textSize = 11f
-            setLineSpacing((density * 1.5f), 1.3f)
+            setTextColor(Color.parseColor("#CFD4DC"))
+            textSize = 11.5f
+            setLineSpacing((density * 1.5f), 1.25f)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
             setPadding(0, dp(3), 0, 0)
         })
 
-        contentRow.addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        // "×" dismiss hint
-        contentRow.addView(TextView(context).apply {
-            text = "×"
-            setTextColor(Color.parseColor("#555555"))
-            textSize = 18f
-            gravity = Gravity.CENTER
-            setPadding(dp(10), 0, 0, 0)
-        })
-
-        card.addView(contentRow, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ))
-
-        // ── Accent bottom bar ──────────────────────────────────────────
-        card.addView(View(context).apply {
-            try {
-                background = GradientDrawable().apply {
-                    cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat())
-                    setColor(Color.parseColor(accentHex))
-                }
-            } catch (_: Exception) {
-                setBackgroundColor(Color.parseColor("#2D6A4F"))
-            }
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(3)))
+        card.addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
         root.addView(card, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,

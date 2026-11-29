@@ -40,9 +40,8 @@ class TikTokHandler : AppFeatureHandler {
         if (storiesBlocked && TikTokNavigation.isStoryActive(root, event)) {
             lastNavTimestamp = now
             overlayManager?.showMindfulShakeAlert(
-                emoji = "👆",
-                title = "Stories TikTok — Sepintas Lalu",
-                message = "Konten yang berlalu-lalang membuatmu terlupa waktu. Napas dalam, lanjut dengan sadar.",
+                title = "Kamu membuka TikTok Stories",
+                message = "Stories ditutup sejenak. Lanjut dengan sadar, ya.",
                 accentHex = "#1A237E"
             )
             service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
@@ -55,9 +54,8 @@ class TikTokHandler : AppFeatureHandler {
             if (activeTab != TikTokTab.INBOX && activeTab != TikTokTab.PROFILE) {
                 lastNavTimestamp = now
                 overlayManager?.showMindfulShakeAlert(
-                    emoji = "🔒",
-                    title = "Mode DM & Profil Aktif",
-                    message = "Kamu sendiri yang mengatur batasan ini. Percayai pilihanmu.",
+                    title = "Kamu membuka Feed TikTok",
+                    message = "Mode DM & Profil aktif—hanya pesan dan profil yang diizinkan.",
                     accentHex = "#37474F"
                 )
                 val redirected = if (!TikTokNavigation.goToInbox(service, root)) {
@@ -75,9 +73,8 @@ class TikTokHandler : AppFeatureHandler {
             if (activeTab == TikTokTab.HOME) {
                 lastNavTimestamp = now
                 overlayManager?.showMindfulShakeAlert(
-                    emoji = "⚡",
-                    title = "FYP — Mesin Perhatian",
-                    message = "Algoritma TikTok belajar dari setiap detik scrollmu. Kamu atau mereka yang pegang kendali?",
+                    title = "Kamu membuka TikTok FYP",
+                    message = "Dialihkan ke tab Mengikuti agar tidak terseret algoritma.",
                     accentHex = "#B71C1C"
                 )
                 val switched = TikTokNavigation.goToFollowing(root)

@@ -163,6 +163,58 @@ class MainActivity : FlutterActivity() {
                         result.error("ERROR", e.message, null)
                     }
                 }
+                "getAchievementStats" -> {
+                    try {
+                        val prefs = getSharedPreferences("lifelit_achievements", Context.MODE_PRIVATE)
+                        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                            .format(java.util.Date())
+                        var firstDate = prefs.getString("first_tracked_date", null)
+                        if (firstDate.isNullOrEmpty()) {
+                            firstDate = today
+                            prefs.edit().putString("first_tracked_date", today).apply()
+                        }
+                        val lastSocialOpenDate = prefs.getString("last_social_open_date", "") ?: ""
+                        val triggerCount = prefs.getInt("mindful_trigger_count", 0)
+                        result.success(
+                            mapOf(
+                                "mindfulTriggerCount" to triggerCount,
+                                "lastSocialOpenDate" to lastSocialOpenDate,
+                                "firstTrackedDate" to firstDate,
+                                "today" to today
+                            )
+                        )
+                    } catch (e: Exception) {
+                        result.error("ERROR", e.message, null)
+                    }
+                }
+                "saveAchievementsState" -> {
+                    try {
+                        val jsonState = call.argument<String>("state") ?: ""
+                        val prefs = getSharedPreferences("lifelit_achievements", Context.MODE_PRIVATE)
+                        prefs.edit().putString("flutter_achievements_state", jsonState).apply()
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("ERROR", e.message, null)
+                    }
+                }
+                "loadAchievementsState" -> {
+                    try {
+                        val prefs = getSharedPreferences("lifelit_achievements", Context.MODE_PRIVATE)
+                        result.success(prefs.getString("flutter_achievements_state", null))
+                    } catch (e: Exception) {
+                        result.error("ERROR", e.message, null)
+                    }
+                }
+                "showAchievementNotification" -> {
+                    try {
+                        val title = call.argument<String>("title") ?: "Pencapaian Baru!"
+                        val body = call.argument<String>("body") ?: ""
+                        sendAchievementNotification(title, body)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("ERROR", e.message, null)
+                    }
+                }
                 else -> {
                     result.notImplemented()
                 }
@@ -209,5 +261,40 @@ class MainActivity : FlutterActivity() {
             )
         }
         return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    private fun sendAchievementNotification(title: String, body: String) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+        val channelId = "lifelit_achievement_channel"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                channelId,
+                "Pencapaian Fokus",
+                android.app.NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notifikasi saat kamu membuka pencapaian penting di Lifelit"
+            }
+            nm.createNotificationChannel(channel)
+        }
+
+        val iconResId = resources.getIdentifier("ic_notification", "drawable", packageName).let {
+            if (it != 0) it else android.R.drawable.star_big_on
+        }
+
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            android.app.Notification.Builder(this, channelId)
+        } else {
+            @Suppress("DEPRECATION")
+            android.app.Notification.Builder(this)
+        }
+
+        val notification = builder
+            .setSmallIcon(iconResId)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setAutoCancel(true)
+            .build()
+
+        nm.notify((System.currentTimeMillis() % 100000).toInt(), notification)
     }
 }

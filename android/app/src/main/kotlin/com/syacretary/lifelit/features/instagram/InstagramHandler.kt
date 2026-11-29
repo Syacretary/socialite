@@ -48,9 +48,8 @@ class InstagramHandler : AppFeatureHandler {
         if (storiesBlocked && InstagramStoriesFeature.isStoryActive(service, root, event)) {
             lastNavTimestamp = now
             overlayManager?.showMindfulShakeAlert(
-                emoji = "👁️",
-                title = "Stories — Highlight Reel",
-                message = "Yang kamu lihat adalah versi terbaik hidup orang lain, bukan kenyataannya.",
+                title = "Kamu membuka Instagram Stories",
+                message = "Stories dibatasi agar waktumu tidak habis tanpa sadar.",
                 accentHex = "#1565C0"
             )
             InstagramStoriesFeature.blockStory(service)
@@ -69,9 +68,8 @@ class InstagramHandler : AppFeatureHandler {
 
             lastNavTimestamp = now
             overlayManager?.showMindfulShakeAlert(
-                emoji = "🌀",
-                title = "Reels — Scroll Tanpa Akhir",
-                message = "Konten ini dioptimalkan AI untuk mengikatmu. Kamu yang putuskan kapan berhenti.",
+                title = "Kamu membuka Instagram Reels",
+                message = "Scroll Reels dihentikan supaya kamu tetap pegang kendali.",
                 accentHex = "#AD1457"
             )
             InstagramReelsFeature.handleReelsBlocked(service, root, rules, isNavBarReels)
@@ -84,9 +82,8 @@ class InstagramHandler : AppFeatureHandler {
             if (activeTab == InstagramTab.HOME) {
                 lastNavTimestamp = now
                 overlayManager?.showMindfulShakeAlert(
-                    emoji = "🌊",
-                    title = "Feed Autopilot Terdeteksi",
-                    message = "Scroll tanpa tujuan menghilangkan waktu tanpa terasa. Ada yang lebih bermakna?",
+                    title = "Kamu membuka Beranda Instagram",
+                    message = "Dialihkan ke DM agar kamu tidak terjebak feed tanpa akhir.",
                     accentHex = "#00695C"
                 )
                 val clicked = InstagramHomeFeature.handleHomeBlocked(service, root)
