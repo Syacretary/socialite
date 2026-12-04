@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "material-expressive-skill": {
+      "commit": "301cbb9906cd18969933ffee7c8c26b92c36e7cc",
+      "computedHash": "061f9da065397e904d80125f6f74a5f5fe4e4167052d68593a86e717ec3e47a5",
+      "skillPath": "SKILL.md",
+      "source": "asimawdah/material-expressive-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

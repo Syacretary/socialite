@@ -38,7 +38,7 @@ class SettingsScreen extends StatelessWidget {
                   child: FeatherScrollWrapper(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
                       child: Column(
                         mainAxisSize: MainAxisSize.min, // Hug content
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,7 +49,7 @@ class SettingsScreen extends StatelessWidget {
                             child: _buildLanguageSection(context, loc, isDark, settings, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // THEME SELECTOR
                           StaggeredEntrance(
@@ -57,7 +57,7 @@ class SettingsScreen extends StatelessWidget {
                             child: _buildThemeSection(context, loc, isDark, settings, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // PERMISSIONS SECTION
                           StaggeredEntrance(
@@ -65,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
                             child: _buildPermissionsSection(context, loc, isDark, settings, screentime, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // ABOUT & VERSION
                           StaggeredEntrance(
@@ -95,10 +95,10 @@ class SettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -168,10 +168,10 @@ class SettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -243,10 +243,10 @@ class SettingsScreen extends StatelessWidget {
     final isUsageActive = settings.usagePermissionGranted || screentime.hasUsagePermission;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -358,11 +358,15 @@ class SettingsScreen extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
 
-    return InkWell(
+    return PressableScale(
       onTap: onToggle,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+      pressedScale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF171719) : const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(18),
+        ),
         child: Row(
           children: [
             Expanded(
@@ -372,13 +376,14 @@ class SettingsScreen extends StatelessWidget {
                   Text(
                     title,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: 12,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 1),
                   Text(
                     subtitle,
-                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 10),
+                    style: theme.textTheme.bodyMedium?.copyWith(fontSize: 10.5),
                   ),
                 ],
               ),
@@ -404,44 +409,50 @@ class SettingsScreen extends StatelessWidget {
     required Color primaryColor,
     required VoidCallback onTap,
   }) {
-    return PressableScale(
-      onTap: onTap,
-      pressedScale: 0.95,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? primaryColor
-              : (isDark ? const Color(0xFF141414) : const Color(0xFFFFFFFF)),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            Text(
-              codeLabel,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
-                color: isSelected
-                    ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
-                    : primaryColor,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '$label ($codeLabel)',
+      child: PressableScale(
+        onTap: onTap,
+        pressedScale: 0.95,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 10),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? primaryColor
+                : Theme.of(context).colorScheme.surfaceContainer,
+            // Expressive shape morphing: pill-rounded when active, softer squircle when inactive
+            borderRadius: BorderRadius.circular(isSelected ? 22 : 16),
+          ),
+          child: Column(
+            children: [
+              Text(
+                codeLabel,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                  color: isSelected
+                      ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
+                      : primaryColor,
+                ),
               ),
-            ),
-            const SizedBox(height: 1),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                color: isSelected
-                    ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
-                    : (isDark ? const Color(0xFF777777) : const Color(0xFF888888)),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+                  color: isSelected
+                      ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
+                      : (isDark ? const Color(0xFF777777) : const Color(0xFF888888)),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -456,10 +467,10 @@ class SettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Row(
         children: [

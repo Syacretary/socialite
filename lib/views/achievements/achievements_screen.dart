@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -99,13 +100,13 @@ class AchievementsScreen extends StatelessWidget {
   ) {
     final theme = Theme.of(context);
     final pct = (achievements.overallProgress * 100).round();
-    final surfaceBg = isDark ? const Color(0xFF0F0F0F) : const Color(0xFFF1F2F4);
+    final surfaceBg = isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4);
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: surfaceBg,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +125,7 @@ class AchievementsScreen extends StatelessWidget {
                   children: [
                     Text(
                       loc.get('achievementsSubtitle'),
-                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 12),
+                      style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11.5),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -139,19 +140,22 @@ class AchievementsScreen extends StatelessWidget {
               ),
               Text(
                 '$pct%',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
+                style: theme.textTheme.displayMedium?.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ClipRRect(
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
-              height: 7,
+              height: 8,
               width: double.infinity,
-              color: primaryColor.withOpacity(isDark ? 0.10 : 0.09),
+              color: primaryColor.withOpacity(isDark ? 0.12 : 0.09),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
@@ -159,7 +163,7 @@ class AchievementsScreen extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       color: primaryColor,
-                      borderRadius: BorderRadius.circular(99),
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
                 ),
@@ -181,7 +185,10 @@ class AchievementsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final unlocked = item.isUnlocked;
 
-    return PressableScale(
+    return Semantics(
+      button: true,
+      label: '${item.title(lang)}, ${item.progressText(lang)}',
+      child: PressableScale(
       onTap: () {
         HapticFeedback.selectionClick();
         _showDetailSheet(context, item, lang, isDark, primaryColor);
@@ -269,6 +276,7 @@ class AchievementsScreen extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -285,36 +293,39 @@ class AchievementsScreen extends StatelessWidget {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF),
+      backgroundColor: isDark ? const Color(0xFF121214) : const Color(0xFFFFFFFF),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (ctx) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(22, 14, 22, 28),
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 30),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 36,
+                width: 40,
                 height: 4,
                 decoration: BoxDecoration(
                   color: primaryColor.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 24),
               AchievementBadgeVector(
                 id: item.id,
                 isUnlocked: unlocked,
                 primaryColor: primaryColor,
-                size: 108,
+                size: 112,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Text(
                 item.title(lang),
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -322,9 +333,9 @@ class AchievementsScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(fontSize: 13),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               ClipRRect(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(999),
                 child: Container(
                   height: 8,
                   width: double.infinity,
@@ -336,25 +347,42 @@ class AchievementsScreen extends StatelessWidget {
                       child: Container(
                         decoration: BoxDecoration(
                           color: primaryColor,
-                          borderRadius: BorderRadius.circular(99),
+                          borderRadius: BorderRadius.circular(999),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                unlocked
-                    ? '${loc.get('achievementUnlocked')} · ${item.progressText(lang)}'
-                    : item.progressText(lang),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: unlocked ? primaryColor : theme.textTheme.bodyMedium?.color,
+              const SizedBox(height: 12),
+              if (unlocked)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: primaryColor,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${loc.get('achievementUnlocked')} · ${item.progressText(lang)}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  item.progressText(lang),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: theme.textTheme.bodyMedium?.color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
-              ),
             ],
           ),
         );

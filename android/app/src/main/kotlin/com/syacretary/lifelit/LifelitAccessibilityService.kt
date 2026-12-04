@@ -46,6 +46,7 @@ class LifelitAccessibilityService : AccessibilityService() {
     private var pendingHideRunnable: Runnable? = null
     private var pendingEvalRunnable: Runnable? = null
     private var limitCheckRunnable: Runnable? = null
+    private var lastEvalAt: Long = 0L
 
     private lateinit var featureHandlers: List<AppFeatureHandler>
     private var prefsLoaded = false
@@ -364,8 +365,16 @@ class LifelitAccessibilityService : AccessibilityService() {
             }
         }
 
-        // 5. Debounced layout and state evaluation
-        scheduleEvaluation(100L)
+        // 5. Instant evaluation on window/click transitions; leading-edge throttled evaluation on content changes
+        val eventType = event.eventType
+        if (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            eventType == AccessibilityEvent.TYPE_VIEW_CLICKED
+        ) {
+            cancelPendingEval()
+            evaluateCurrentState()
+        } else {
+            scheduleEvaluation(32L)
+        }
     }
 
     /**
@@ -761,13 +770,26 @@ class LifelitAccessibilityService : AccessibilityService() {
         return activeRules[appKey] ?: emptySet()
     }
 
-    private fun scheduleEvaluation(delayMs: Long) {
-        cancelPendingEval()
+    /**
+     * Leading-edge throttled evaluation: runs immediately if at least [throttleMs]
+     * has elapsed since the last evaluation, otherwise schedules a single trailing
+     * pass without starving under continuous scroll/content-change events.
+     */
+    private fun scheduleEvaluation(throttleMs: Long) {
+        val now = System.currentTimeMillis()
+        val elapsed = now - lastEvalAt
+        if (elapsed >= throttleMs) {
+            cancelPendingEval()
+            evaluateCurrentState()
+            return
+        }
+        if (pendingEvalRunnable != null) return
         val r = Runnable {
+            pendingEvalRunnable = null
             evaluateCurrentState()
         }
         pendingEvalRunnable = r
-        handler.postDelayed(r, delayMs)
+        handler.postDelayed(r, (throttleMs - elapsed).coerceAtLeast(1L))
     }
 
     private fun cancelPendingEval() {
@@ -808,6 +830,7 @@ class LifelitAccessibilityService : AccessibilityService() {
     }
 
     private fun evaluateCurrentState() {
+        lastEvalAt = System.currentTimeMillis()
         // A blocking limit window owns the screen; don't let feature handlers
         // replace it with a feed mask or hide it.
         if (overlayManager?.isBlockingInterventionShowing == true) return

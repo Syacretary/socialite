@@ -57,9 +57,8 @@ class _StaggeredEntranceState extends State<StaggeredEntrance>
 
   @override
   Widget build(BuildContext context) {
-    // Zero-overhead fast path: once entrance completes, render raw child
-    // without running any active Ticker, Opacity, or Transform layers!
-    if (_controller.isCompleted) {
+    // Respect system reduced-motion preference & zero-overhead fast path once completed
+    if (MediaQuery.disableAnimationsOf(context) || _controller.isCompleted) {
       return widget.child;
     }
 

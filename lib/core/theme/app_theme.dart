@@ -24,7 +24,11 @@ class AppTheme {
       cardColor: Colors.transparent,
       colorScheme: const ColorScheme.dark(
         surface: amoledBlack,
+        surfaceContainerLow: Color(0xFF101012),
+        surfaceContainer: Color(0xFF171719),
+        surfaceContainerHigh: Color(0xFF222225),
         onSurface: pureWhite,
+        onSurfaceVariant: darkMuted,
         primary: pureWhite,
         onPrimary: amoledBlack,
         secondary: pureWhite,
@@ -109,7 +113,11 @@ class AppTheme {
       cardColor: Colors.transparent,
       colorScheme: const ColorScheme.light(
         surface: milkWhite,
+        surfaceContainerLow: Color(0xFFF0F1F4),
+        surfaceContainer: Color(0xFFFFFFFF),
+        surfaceContainerHigh: Color(0xFFE4E6EB),
         onSurface: pureBlack,
+        onSurfaceVariant: lightMuted,
         primary: pureBlack,
         onPrimary: pureWhite,
         secondary: pureBlack,

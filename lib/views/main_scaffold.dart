@@ -1,6 +1,5 @@
-import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/localization/app_localizations.dart';
@@ -27,9 +26,12 @@ class _MainScaffoldState extends State<MainScaffold>
   int _currentIndex = 0;
 
   late final AnimationController _navController;
-  late final Animation<double> _navCurved;
-  double _fromIndex = 0.0;
-  double _toIndex = 0.0;
+
+  static const _pillSpring = SpringDescription(
+    mass: 1.0,
+    stiffness: 420.0,
+    damping: 26.0,
+  );
 
   final List<Widget> _screens = const [
     ManageAppScreen(),
@@ -43,13 +45,9 @@ class _MainScaffoldState extends State<MainScaffold>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    _navController = AnimationController(
+    _navController = AnimationController.unbounded(
       vsync: this,
-      duration: const Duration(milliseconds: 250),
-    );
-    _navCurved = CurvedAnimation(
-      parent: _navController,
-      curve: Curves.easeInOutCubic,
+      value: 0.0,
     );
 
     // Start limit enforcement after first frame so context & providers are ready
@@ -89,14 +87,19 @@ class _MainScaffoldState extends State<MainScaffold>
   void _onTabSelected(int index) {
     if (_currentIndex == index) return;
     HapticFeedback.selectionClick();
-    _fromIndex = _navController.isAnimating
-        ? lerpDouble(_fromIndex, _toIndex, _navCurved.value)!
-        : _currentIndex.toDouble();
-    _toIndex = index.toDouble();
+    final startPos = _navController.value;
+    final velocity = _navController.velocity;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     setState(() {
       _currentIndex = index;
     });
-    _navController.forward(from: 0.0);
+    if (reduceMotion) {
+      _navController.value = index.toDouble();
+    } else {
+      _navController.animateWith(
+        SpringSimulation(_pillSpring, startPos, index.toDouble(), velocity),
+      );
+    }
     if (index == 2) {
       final provider = Provider.of<AppManagementProvider>(context, listen: false);
       final settings = Provider.of<SettingsProvider>(context, listen: false);
@@ -149,32 +152,16 @@ class _MainScaffoldState extends State<MainScaffold>
                         final tabWidth = constraints.maxWidth / 4;
 
                         return AnimatedBuilder(
-                          animation: _navCurved,
+                          animation: _navController,
                           builder: (context, _) {
-                            final progress = _navController.isAnimating ? _navCurved.value : 1.0;
-                            final currentPos = lerpDouble(_fromIndex, _toIndex, progress)!;
+                            final currentPos = _navController.value.clamp(-0.08, 3.08);
                             final leftPos = currentPos * tabWidth;
 
-                            // Squash and stretch physics:
-                            // Stretches along motion path, squashes on impact
-                            final double scaleX;
-                            final double scaleY;
-                            if (_navController.isAnimating) {
-                              if (progress < 0.70) {
-                                final t = (progress / 0.70);
-                                final midPeak = math.sin(t * math.pi);
-                                scaleX = 1.0 + (midPeak * 0.14);
-                                scaleY = 1.0 - (midPeak * 0.08);
-                              } else {
-                                final t = (progress - 0.70) / 0.30;
-                                final impactPeak = math.sin(t * math.pi);
-                                scaleX = 1.0 - (impactPeak * 0.06);
-                                scaleY = 1.0 + (impactPeak * 0.04);
-                              }
-                            } else {
-                              scaleX = 1.0;
-                              scaleY = 1.0;
-                            }
+                            // Velocity-driven spring stretch along motion path
+                            final speed = _navController.velocity.abs();
+                            final stretch = (speed * 0.014).clamp(0.0, 0.16);
+                            final scaleX = 1.0 + stretch;
+                            final scaleY = 1.0 - (stretch * 0.45);
 
                             return Stack(
                               children: [
@@ -268,40 +255,51 @@ class _MainScaffoldState extends State<MainScaffold>
   }) {
     final isSelected = _currentIndex == index;
 
-    return PressableScale(
-      onTap: () => _onTabSelected(index),
-      pressedScale: 0.94,
-      enableHaptic: false,
-      child: Center(
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutBack,
-          scale: isSelected ? 1.05 : 1.0,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: isSelected
-                      ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
-                      : (isDark ? const Color(0xFF777777) : const Color(0xFF888888)),
-                ),
-                if (isSelected) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                      color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-                    ),
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: PressableScale(
+        onTap: () => _onTabSelected(index),
+        pressedScale: 0.94,
+        enableHaptic: false,
+        child: Center(
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutBack,
+            scale: isSelected ? 1.05 : 1.0,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 18,
+                    color: isSelected
+                        ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
+                        : (isDark ? const Color(0xFF777777) : const Color(0xFF888888)),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: isSelected
+                        ? Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                                color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
         ),

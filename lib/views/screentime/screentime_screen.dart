@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -47,7 +48,7 @@ class ScreentimeScreen extends StatelessWidget {
                   child: FeatherScrollWrapper(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
                       child: Column(
                         mainAxisSize: MainAxisSize.min, // Hug content tightly
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +59,7 @@ class ScreentimeScreen extends StatelessWidget {
                             child: _buildPermissionBanner(context, loc, isDark, screentimeProvider, settings, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // HERO STAT CARD
                           StaggeredEntrance(
@@ -66,7 +67,7 @@ class ScreentimeScreen extends StatelessWidget {
                             child: _buildHeroStatCard(context, loc, isDark, totalFormatted, totalMinutes, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // WEEKLY 7-DAY MINI BAR CHART
                           StaggeredEntrance(
@@ -74,7 +75,7 @@ class ScreentimeScreen extends StatelessWidget {
                             child: _buildWeeklyTrendCard(context, loc, isDark, screentimeProvider, primaryColor),
                           ),
 
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
 
                           // BREAKDOWN APPS LIST (Enlarged Unboxed Authentic Logos)
                           StaggeredEntrance(
@@ -107,21 +108,21 @@ class ScreentimeScreen extends StatelessWidget {
 
     if (hasPermission) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF0F0F0F) : const Color(0xFFF1F2F4),
-          borderRadius: BorderRadius.circular(16),
+          color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+          borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           children: [
-            Icon(Icons.check_circle_outline_rounded, color: primaryColor, size: 15),
-            const SizedBox(width: 8),
+            Icon(Icons.check_circle_rounded, color: primaryColor, size: 16),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Akses Screentime aktif',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                   color: primaryColor,
                 ),
               ),
@@ -131,11 +132,18 @@ class ScreentimeScreen extends StatelessWidget {
                 screentimeProvider.toggleUsagePermission();
                 settings.setUsagePermission(!hasPermission);
               },
-              child: Text(
-                'Ubah',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontSize: 10,
-                  decoration: TextDecoration.underline,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1C1C1E) : const Color(0xFFE2E4E9),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Ubah',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -145,16 +153,16 @@ class ScreentimeScreen extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF141416) : const Color(0xFFEBECEF),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.lock_outline_rounded, color: primaryColor, size: 16),
-          const SizedBox(width: 10),
+          Icon(Icons.lock_outline_rounded, color: primaryColor, size: 18),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,35 +170,35 @@ class ScreentimeScreen extends StatelessWidget {
                 Text(
                   loc.get('permissionCardTitle'),
                   style: theme.textTheme.labelLarge?.copyWith(
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   loc.get('permissionCardSubtitle'),
-                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 10),
+                  style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
                 ),
-                const SizedBox(height: 8),
-                ElevatedButton(
+                const SizedBox(height: 10),
+                FilledButton(
                   onPressed: () {
                     HapticFeedback.mediumImpact();
                     screentimeProvider.grantUsagePermission();
                     settings.setUsagePermission(true);
                   },
-                  style: ElevatedButton.styleFrom(
+                  style: FilledButton.styleFrom(
                     backgroundColor: primaryColor,
-                    foregroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    foregroundColor: theme.colorScheme.onPrimary,
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    shape: const StadiumBorder(),
                     elevation: 0,
                   ),
                   child: Text(
                     loc.get('grantPermission'),
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+                      color: theme.colorScheme.onPrimary,
                     ),
                   ),
                 ),
@@ -214,10 +222,10 @@ class ScreentimeScreen extends StatelessWidget {
     final ratio = (totalMinutes / 360).clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(22),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min, // Hug content
@@ -229,28 +237,35 @@ class ScreentimeScreen extends StatelessWidget {
               Text(
                 loc.get('todayUsage'),
                 style: theme.textTheme.labelLarge?.copyWith(
-                  fontSize: 10,
-                  letterSpacing: 1.5,
+                  fontSize: 10.5,
+                  letterSpacing: 1.4,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.trending_down_rounded, size: 12, color: primaryColor),
-                  const SizedBox(width: 3),
-                  Text(
-                    loc.get('usageComparison'),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1A1A1C) : const Color(0xFFFFFFFF),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.trending_down_rounded, size: 12, color: primaryColor),
+                    const SizedBox(width: 4),
+                    Text(
+                      loc.get('usageComparison'),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
 
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -258,42 +273,50 @@ class ScreentimeScreen extends StatelessWidget {
             child: Text(
               totalFormatted,
               style: theme.textTheme.displayLarge?.copyWith(
-                fontSize: 44,
+                fontSize: 48,
                 fontWeight: FontWeight.w900,
-                letterSpacing: -2.0,
+                letterSpacing: -2.2,
                 height: 1.0,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
-          // Track
+          // Expressive pill track
           ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(999),
             child: Container(
-              height: 4,
+              height: 8,
               width: double.infinity,
-              color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE2E4E8),
-              child: FractionallySizedBox(
+              color: isDark ? const Color(0xFF1E1E20) : const Color(0xFFE0E2E7),
+              child: Align(
                 alignment: Alignment.centerLeft,
-                widthFactor: ratio,
-                child: Container(color: primaryColor),
+                child: FractionallySizedBox(
+                  widthFactor: ratio,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: primaryColor,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 loc.get('dailyGoal'),
-                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11),
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 11.5),
               ),
               Text(
                 '${(ratio * 100).toInt()}% terpakai',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
                   color: primaryColor,
                 ),
               ),
@@ -315,10 +338,10 @@ class ScreentimeScreen extends StatelessWidget {
     final days = provider.weeklyTrend;
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(20),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min, // Hug content
@@ -330,17 +353,17 @@ class ScreentimeScreen extends StatelessWidget {
               Text(
                 loc.get('weeklyOverview'),
                 style: theme.textTheme.labelLarge?.copyWith(
-                  fontSize: 10,
+                  fontSize: 10.5,
                   letterSpacing: 1.2,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              Icon(Icons.bar_chart_rounded, size: 14, color: primaryColor),
+              Icon(Icons.bar_chart_rounded, size: 16, color: primaryColor),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           SizedBox(
-            height: 65,
+            height: 76,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -354,21 +377,21 @@ class ScreentimeScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Container(
-                        width: 16,
-                        height: (45 * day.ratioOfMax).clamp(8.0, 45.0),
+                        width: 22,
+                        height: (52 * day.ratioOfMax).clamp(10.0, 52.0),
                         decoration: BoxDecoration(
                           color: isToday
                               ? primaryColor
-                              : (isDark ? const Color(0xFF222222) : const Color(0xFFDDDDDD)),
-                          borderRadius: BorderRadius.circular(5),
+                              : (isDark ? const Color(0xFF222224) : const Color(0xFFDADCE2)),
+                          borderRadius: BorderRadius.circular(11),
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         day.dayName,
                         style: theme.textTheme.labelLarge?.copyWith(
-                          fontSize: 9,
-                          fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+                          fontSize: 9.5,
+                          fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
                           color: isToday
                               ? primaryColor
                               : (isDark ? const Color(0xFF777777) : const Color(0xFF888888)),
@@ -420,40 +443,53 @@ class ScreentimeScreen extends StatelessWidget {
     final maxAppMinutes = sortedApps.first.usageMinutesToday;
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(22),
+        color: isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min, // Hug content
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            loc.get('topUsedApps'),
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontSize: 10,
-              letterSpacing: 1.2,
-              fontWeight: FontWeight.w800,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              loc.get('topUsedApps'),
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontSize: 10.5,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: sortedApps.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, __) => const SizedBox(height: 6),
             itemBuilder: (context, index) {
               final app = sortedApps[index];
               final ratio = maxAppMinutes > 0 ? (app.usageMinutesToday / maxAppMinutes) : 0.0;
+              final isFirst = index == 0;
+              final isLast = index == sortedApps.length - 1;
+              final itemRadius = BorderRadius.vertical(
+                top: Radius.circular(isFirst ? 20 : 12),
+                bottom: Radius.circular(isLast ? 20 : 12),
+              );
 
               return PressableScale(
                 onTap: () {
                   AppManagementDrawer.show(context, app.id);
                 },
                 pressedScale: 0.97,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF171719) : const Color(0xFFFFFFFF),
+                    borderRadius: itemRadius,
+                  ),
                   child: Row(
                     children: [
                       // Prominent authentic app icon (NO CIRCLE BORDER, ENLARGED to 34px)
@@ -477,22 +513,22 @@ class ScreentimeScreen extends StatelessWidget {
                                     Text(
                                       app.name,
                                       style: theme.textTheme.labelLarge?.copyWith(
-                                        fontSize: 12,
+                                        fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     if (app.isRestricted) ...[
                                       const SizedBox(width: 6),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF222222) : const Color(0xFFE2E4E8),
-                                          borderRadius: BorderRadius.circular(6),
+                                          color: isDark ? const Color(0xFF252528) : const Color(0xFFEAECEF),
+                                          borderRadius: BorderRadius.circular(999),
                                         ),
                                         child: Text(
                                           'BATAS',
                                           style: TextStyle(
-                                            fontSize: 8,
+                                            fontSize: 8.5,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.5,
                                             color: primaryColor,
@@ -505,23 +541,31 @@ class ScreentimeScreen extends StatelessWidget {
                                 Text(
                                   app.formattedUsage,
                                   style: theme.textTheme.labelLarge?.copyWith(
-                                    fontSize: 11,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             ClipRRect(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(999),
                               child: Container(
-                                height: 3,
+                                height: 5,
                                 width: double.infinity,
-                                color: isDark ? const Color(0xFF1E1E1E) : const Color(0xFFE2E4E8),
-                                child: FractionallySizedBox(
+                                color: isDark ? const Color(0xFF242427) : const Color(0xFFE5E7EC),
+                                child: Align(
                                   alignment: Alignment.centerLeft,
-                                  widthFactor: ratio,
-                                  child: Container(color: primaryColor),
+                                  child: FractionallySizedBox(
+                                    widthFactor: ratio,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: primaryColor,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

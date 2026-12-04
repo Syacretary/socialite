@@ -38,7 +38,7 @@ class ManageAppScreen extends StatelessWidget {
                   child: FeatherScrollWrapper(
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 2, 16, 80),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
                       child: Column(
                         mainAxisSize: MainAxisSize.min, // Hug content tightly
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,29 +49,33 @@ class ManageAppScreen extends StatelessWidget {
                             child: _buildRestrictedZone(context, loc, isDark, primaryColor),
                           ),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
 
-                          // VISUAL DRAG CONNECTOR HINT
+                          // EXPRESSIVE DRAG CONNECTOR PILL
                           StaggeredEntrance(
                             index: 1,
                             child: Center(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF121212) : const Color(0xFFECEEF2),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
                                       Icons.swap_vert_rounded,
-                                      size: 13,
-                                      color: isDark ? const Color(0xFF666666) : const Color(0xFF999999),
+                                      size: 14,
+                                      color: isDark ? const Color(0xFF888888) : const Color(0xFF666666),
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: 5),
                                     Text(
                                       loc.get('dragHint'),
                                       style: theme.textTheme.bodyMedium?.copyWith(
-                                        fontSize: 10,
+                                        fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
-                                        color: isDark ? const Color(0xFF666666) : const Color(0xFF999999),
+                                        color: isDark ? const Color(0xFF888888) : const Color(0xFF666666),
                                       ),
                                     ),
                                   ],
@@ -80,7 +84,7 @@ class ManageAppScreen extends StatelessWidget {
                             ),
                           ),
 
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
 
                           // ZONA APLIKASI BEBAS (AVAILABLE APPS LIST & DROP TARGET)
                           StaggeredEntrance(
@@ -127,14 +131,14 @@ class ManageAppScreen extends StatelessWidget {
         final isHovered = candidateData.isNotEmpty || provider.isDraggingOverRestrictedZone;
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isHovered
-                ? (isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB))
-                : (isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6)),
-            borderRadius: BorderRadius.circular(20),
+                ? (isDark ? const Color(0xFF1A1A1C) : const Color(0xFFE6E8EC))
+                : (isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4)),
+            borderRadius: BorderRadius.circular(28),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min, // Strictly hug content
@@ -143,25 +147,51 @@ class ManageAppScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    loc.get('restrictedZoneTitle'),
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: provider.restrictedApps.isNotEmpty
+                              ? primaryColor
+                              : (isDark ? const Color(0xFF444444) : const Color(0xFFBBBBBB)),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        loc.get('restrictedZoneTitle'),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    '${provider.restrictedApps.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: primaryColor,
-                      fontWeight: FontWeight.w800,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: provider.restrictedApps.isNotEmpty
+                          ? primaryColor
+                          : (isDark ? const Color(0xFF1D1D1F) : const Color(0xFFE2E4E9)),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${provider.restrictedApps.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: provider.restrictedApps.isNotEmpty
+                            ? (isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF))
+                            : primaryColor,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               // Content of restricted zone
               if (provider.allApps.isEmpty)
@@ -248,14 +278,14 @@ class ManageAppScreen extends StatelessWidget {
         final isHovered = candidateData.isNotEmpty || provider.isDraggingOverAvailableZone;
 
         return AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isHovered
-                ? (isDark ? const Color(0xFF141414) : const Color(0xFFEBEBEB))
-                : (isDark ? const Color(0xFF0A0A0A) : const Color(0xFFF3F4F6)),
-            borderRadius: BorderRadius.circular(20),
+                ? (isDark ? const Color(0xFF1A1A1C) : const Color(0xFFE6E8EC))
+                : (isDark ? const Color(0xFF101012) : const Color(0xFFF0F1F4)),
+            borderRadius: BorderRadius.circular(28),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min, // Strictly hug content
@@ -267,22 +297,29 @@ class ManageAppScreen extends StatelessWidget {
                   Text(
                     loc.get('availableZoneTitle'),
                     style: theme.textTheme.labelLarge?.copyWith(
-                      fontSize: 11,
+                      fontSize: 11.5,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
+                      letterSpacing: 0.9,
                     ),
                   ),
-                  Text(
-                    '${provider.availableApps.length}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: primaryColor,
-                      fontWeight: FontWeight.w800,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1D1D1F) : const Color(0xFFE2E4E9),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      '${provider.availableApps.length}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: primaryColor,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
 
               if (provider.allApps.isEmpty)
                 Padding(
@@ -353,11 +390,11 @@ class ManageAppScreen extends StatelessWidget {
       onTap: onTap,
       pressedScale: 0.94,
       child: Container(
-        width: 82, // Roomy compact width for enlarged icon
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        width: 88, // Expressive squircle tile
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF),
-          borderRadius: BorderRadius.circular(16),
+          color: isDark ? const Color(0xFF18181A) : const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(22),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min, // Hug content
@@ -378,41 +415,46 @@ class ManageAppScreen extends StatelessWidget {
                   Positioned(
                     top: -3,
                     right: -5,
-                    child: GestureDetector(
-                      onTap: onTapEject,
-                      child: Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: BoxDecoration(
-                          color: primaryColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close_rounded,
-                          color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-                          size: 9,
+                    child: Semantics(
+                      button: true,
+                      label: 'Hapus batas ${app.name}',
+                      child: GestureDetector(
+                        onTap: onTapEject,
+                        child: Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            color: primaryColor,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close_rounded,
+                            color: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+                            size: 9,
+                          ),
                         ),
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 7),
             Text(
               app.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelLarge?.copyWith(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
               ),
             ),
-            const SizedBox(height: 1),
+            const SizedBox(height: 2),
             Text(
               app.formattedUsage,
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 9,
-                fontWeight: FontWeight.w500,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

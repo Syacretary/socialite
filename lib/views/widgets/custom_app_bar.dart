@@ -14,23 +14,25 @@ class CustomHeader extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Image.asset(
             isDark ? 'assets/icons/lifelit_white.png' : 'assets/icons/lifelit_black.png',
-            width: 24,
-            height: 24,
+            width: 26,
+            height: 26,
             fit: BoxFit.contain,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               title,
               style: theme.textTheme.displayMedium?.copyWith(
+                fontSize: 28,
                 fontWeight: FontWeight.w800,
-                letterSpacing: -1.0,
+                letterSpacing: -1.1,
+                height: 1.1,
               ),
             ),
           ),
